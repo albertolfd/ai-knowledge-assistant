@@ -1,11 +1,9 @@
 import "server-only";
 
-import { VoyageAIClient } from "voyageai";
 import { pool } from "./db";
+import { voyage } from "./voyage";
 import type { Source } from "../types";
 import { EMBEDDING_MODEL, queryEmbeddingInput } from "../embedding";
-
-const voyage = new VoyageAIClient({ apiKey: process.env.VOYAGE_API_KEY });
 
 interface RetrievalResult {
   context: string;

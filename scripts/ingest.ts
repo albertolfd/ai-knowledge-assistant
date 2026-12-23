@@ -6,7 +6,7 @@ import { VoyageAIClient } from "voyageai";
 import { chunkEmbeddingInput } from "../src/lib/embedding";
 import { setupDatabase } from "./setup-db";
 import { DEFAULT_BATCH_SIZE, embedAll } from "./embed";
-import { chunkParagraphs } from "./chunking";
+import { chunkParagraphs } from "../src/lib/chunking";
 
 loadEnvConfig(process.cwd());
 
