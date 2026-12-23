@@ -128,6 +128,53 @@ describe("useChat", () => {
     expect(signal.aborted).toBeTruthy();
   });
 
+  describe("research offer", () => {
+    function offeringResearch() {
+      vi.mocked(streamAnswer).mockImplementationOnce(
+        async (_body, _signal, { onResearchOffer }) => {
+          onResearchOffer();
+          return { content: "Your notes don't cover this.", sources: [] };
+        }
+      );
+    }
+
+    it("offers research when the answer says so", async () => {
+      offeringResearch();
+      const { result } = renderUseChat();
+
+      expect(result.current.researchOffered).toBe(false);
+      act(() => result.current.sendMessage(question));
+
+      await waitFor(() => expect(result.current.researchOffered).toBe(true));
+    });
+
+    it.each(["acceptResearch", "declineResearch"] as const)(
+      "hides the offer after %s",
+      async (action) => {
+        offeringResearch();
+        const { result } = renderUseChat();
+        act(() => result.current.sendMessage(question));
+        await waitFor(() => expect(result.current.researchOffered).toBe(true));
+
+        act(() => result.current[action]());
+
+        expect(result.current.researchOffered).toBe(false);
+      }
+    );
+
+    it("withdraws the offer when the user asks another question", async () => {
+      offeringResearch();
+      vi.mocked(streamAnswer).mockImplementationOnce(neverSettles);
+      const { result } = renderUseChat();
+      act(() => result.current.sendMessage(question));
+      await waitFor(() => expect(result.current.researchOffered).toBe(true));
+
+      act(() => result.current.sendMessage("Another question"));
+
+      await waitFor(() => expect(result.current.researchOffered).toBe(false));
+    });
+  });
+
   it("falgs errors and retries the same question", async () => {
     vi.mocked(streamAnswer)
       .mockRejectedValueOnce(new Error("Request failed with status 500"))

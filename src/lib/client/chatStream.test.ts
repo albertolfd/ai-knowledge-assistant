@@ -39,7 +39,7 @@ function answer(tokens: string[], sources: Source[] = []) {
 }
 
 function handlers() {
-  return { onSources: vi.fn(), onToken: vi.fn() };
+  return { onSources: vi.fn(), onToken: vi.fn(), onResearchOffer: vi.fn() };
 }
 
 const source = makeSource();
@@ -54,11 +54,12 @@ describe("streamAnswer", () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       answer(["Several variables ", "play a role"], [source])
     );
-    const { onSources, onToken } = handlers();
+    const { onSources, onToken, onResearchOffer } = handlers();
 
     const result = await streamAnswer(body, new AbortController().signal, {
       onSources,
       onToken,
+      onResearchOffer,
     });
 
     expect(result).toEqual({
@@ -70,6 +71,27 @@ describe("streamAnswer", () => {
     ).toEqual(body);
     expect(onSources).toHaveBeenCalledWith([source]);
     expect(onToken).toHaveBeenLastCalledWith("Several variables play a role");
+    expect(onResearchOffer).not.toHaveBeenCalled();
+  });
+
+  it("reports a research offer", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      streamResponse([
+        sse({ type: "sources", sources: [] }),
+        sse({ type: "token", text: "Your notes don't cover this." }),
+        sse({ type: "research_offer" }),
+        sse({ type: "done" }),
+      ])
+    );
+    const { onSources, onToken, onResearchOffer } = handlers();
+
+    await streamAnswer(body, new AbortController().signal, {
+      onSources,
+      onToken,
+      onResearchOffer,
+    });
+
+    expect(onResearchOffer).toHaveBeenCalledOnce();
   });
 
   it("returns the partial answer when stopped", async () => {
@@ -80,11 +102,12 @@ describe("streamAnswer", () => {
       })
     );
     const controller = new AbortController();
-    const { onSources, onToken } = handlers();
+    const { onSources, onToken, onResearchOffer } = handlers();
 
     const result = streamAnswer(body, controller.signal, {
       onSources,
       onToken,
+      onResearchOffer,
     });
     await vi.waitFor(() => expect(onToken).toHaveBeenCalledWith("Several "));
     controller.abort();

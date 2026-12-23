@@ -13,11 +13,14 @@ function mockChat(overrides: Partial<ChatState> = {}): ChatState {
     messages: [],
     streamingContent: "",
     sourcesState: { status: "idle" },
+    researchOffered: false,
     isPending: false,
     isError: false,
     sendMessage: vi.fn(),
     abort: vi.fn(),
     retry: vi.fn(),
+    acceptResearch: vi.fn(),
+    declineResearch: vi.fn(),
     ...overrides,
   };
   vi.mocked(useChat).mockReturnValue(chat);
@@ -94,6 +97,39 @@ describe("ChatWindow", () => {
         name: "Source 1:chunking-strategy.md",
       })
     ).toBeInTheDocument();
+  });
+
+  describe("research offer", () => {
+    const offerName = "Research this on the web?";
+
+    it("is not shown unless the chat hook offers research", () => {
+      renderChatWindow();
+
+      expect(
+        screen.queryByRole("group", { name: offerName })
+      ).not.toBeInTheDocument();
+    });
+
+    it("is shown and announced when the chat hook offers research", () => {
+      renderChatWindow({ researchOffered: true });
+
+      expect(
+        screen.getByRole("group", { name: offerName })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/you can research this question on the web/i)
+      ).toHaveAttribute("role", "status");
+    });
+
+    it("accepts and declines through the chat hook", async () => {
+      const { chat, user } = renderChatWindow({ researchOffered: true });
+
+      await user.click(screen.getByRole("button", { name: "Start research" }));
+      await user.click(screen.getByRole("button", { name: "Not now" }));
+
+      expect(chat.acceptResearch).toHaveBeenCalledOnce();
+      expect(chat.declineResearch).toHaveBeenCalledOnce();
+    });
   });
 
   describe("layout and landmarks", () => {

@@ -3,6 +3,7 @@ import { ChatRequest, StreamEvent, Source } from "../types";
 interface StreamHandlers {
   onSources: (sources: Source[]) => void;
   onToken: (contentSoFar: string) => void;
+  onResearchOffer: () => void;
 }
 
 interface StreamResult {
@@ -59,6 +60,9 @@ export async function streamAnswer(
           case "token":
             content += event.text;
             handlers.onToken(content);
+            break;
+          case "research_offer":
+            handlers.onResearchOffer();
             break;
           case "done":
             finished = true;

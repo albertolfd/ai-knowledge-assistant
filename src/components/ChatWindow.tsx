@@ -5,17 +5,21 @@ import { SourcePanel } from "@/components/SourcePanel";
 import { ChatInput } from "@/components/ChatInput";
 import { useChat } from "@/hooks/useChat";
 import { useId, useState } from "react";
+import { ResearchOffer } from "./ResearchOffer";
 
 export function ChatWindow() {
   const {
     messages,
     streamingContent,
+    sourcesState,
+    researchOffered,
     isPending,
     isError,
-    sourcesState,
     sendMessage,
     abort,
     retry,
+    acceptResearch,
+    declineResearch,
   } = useChat();
 
   const [showSourcesOnMobile, setShowSourcesOnMobile] = useState(false);
@@ -28,7 +32,7 @@ export function ChatWindow() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-gray-200 px-4 py-2 md:hidden">
+      <div className="border-b border-gray-200 px-4 py-3 md:hidden">
         <button
           type="button"
           aria-expanded={showSourcesOnMobile}
@@ -49,6 +53,17 @@ export function ChatWindow() {
             streamingContent={streamingContent}
             isPending={isPending}
           />
+          {researchOffered && (
+            <ResearchOffer
+              onAccept={acceptResearch}
+              onDecline={declineResearch}
+            />
+          )}
+          <p role="status" className="sr-only">
+            {researchOffered
+              ? "You can research this question on the web. The options are above the message box."
+              : ""}
+          </p>
           <ChatInput
             isStreaming={isPending}
             isError={isError}

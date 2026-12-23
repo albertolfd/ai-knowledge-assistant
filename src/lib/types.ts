@@ -29,4 +29,5 @@ export type SourcesState =
 export type StreamEvent =
   | { type: "sources"; sources: Source[] }
   | { type: "token"; text: string }
+  | { type: "research_offer" }
   | { type: "done" };

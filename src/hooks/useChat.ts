@@ -11,6 +11,7 @@ export function useChat() {
   const [sourcesState, setSourcesState] = useState<SourcesState>({
     status: "idle",
   });
+  const [researchOffered, setResearchOffered] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const { data: messages } = useQuery<Message[]>({
@@ -40,6 +41,7 @@ export function useChat() {
 
       setStreamingContent("");
       setSourcesState({ status: "loading" });
+      setResearchOffered(false);
 
       const body: ChatRequest = {
         message: question.content,
@@ -51,6 +53,7 @@ export function useChat() {
       const { content, sources } = await streamAnswer(body, controller.signal, {
         onSources: (sources) => setSourcesState({ status: "ready", sources }),
         onToken: setStreamingContent,
+        onResearchOffer: () => setResearchOffered(true),
       });
 
       if (content) {
@@ -92,6 +95,14 @@ export function useChat() {
     abortControllerRef.current?.abort();
   }
 
+  function acceptResearch() {
+    setResearchOffered(false);
+  }
+
+  function declineResearch() {
+    setResearchOffered(false);
+  }
+
   useEffect(() => {
     return () => abortControllerRef.current?.abort();
   }, []);
@@ -100,10 +111,13 @@ export function useChat() {
     messages,
     streamingContent,
     sourcesState,
+    researchOffered,
     isPending,
     isError,
     sendMessage,
     abort,
     retry,
+    acceptResearch,
+    declineResearch,
   };
 }
